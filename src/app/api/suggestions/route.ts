@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceClient } from "@/lib/supabase";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { validate, suggestionSchema } from "@/lib/validation";
 
 // POST — submit a suggestion
@@ -36,10 +35,6 @@ export async function POST(request: NextRequest) {
 
 // GET — fetch suggestions (admin)
 export async function GET() {
-  if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const supabase = getServiceClient();
   if (!supabase) {
     return NextResponse.json({ suggestions: [], connected: false });
