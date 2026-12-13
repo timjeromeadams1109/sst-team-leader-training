@@ -5,13 +5,20 @@ import { getServiceClient } from "@/lib/supabase";
 import { validate, authLoginSchema } from "@/lib/validation";
 import { loginLimiter, registerLimiter, checkRateLimit } from "@/lib/ratelimit";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.AUTH_JWT_SECRET || "sst-user-auth-secret-change-me"
-);
+// No fallback: when AUTH_JWT_SECRET is unset or empty, user sign-in is refused.
+const JWT_SECRET = process.env.AUTH_JWT_SECRET
+  ? new TextEncoder().encode(process.env.AUTH_JWT_SECRET)
+  : null;
 const COOKIE_NAME = "sst-user-token";
 
 // POST /api/auth — login or register
 export async function POST(request: NextRequest) {
+  // Refuse before any database work so no account is created without a session.
+  if (!JWT_SECRET) {
+    console.error("AUTH_JWT_SECRET is not set; user sign-in is disabled.");
+    return NextResponse.json({ error: "Sign-in is not available" }, { status: 503 });
+  }
+
   try {
     const body = await request.json();
     const parsed = validate(authLoginSchema, body);
@@ -152,7 +159,7 @@ export async function POST(request: NextRequest) {
 // GET /api/auth — get current user from cookie
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(COOKIE_NAME)?.value;
-  if (!token) {
+  if (!token || !JWT_SECRET) {
     return NextResponse.json({ user: null });
   }
   try {
