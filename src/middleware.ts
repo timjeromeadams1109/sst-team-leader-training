@@ -6,9 +6,10 @@ const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET
   ? new TextEncoder().encode(process.env.ADMIN_JWT_SECRET)
   : null;
 
-const USER_JWT_SECRET = new TextEncoder().encode(
-  process.env.AUTH_JWT_SECRET || "sst-user-auth-secret-change-me"
-);
+// No fallback: when AUTH_JWT_SECRET is unset or empty, user sign-in is refused.
+const USER_JWT_SECRET = process.env.AUTH_JWT_SECRET
+  ? new TextEncoder().encode(process.env.AUTH_JWT_SECRET)
+  : null;
 
 // Routes that require user login
 const protectedUserPaths = [
@@ -46,7 +47,7 @@ export async function middleware(request: NextRequest) {
   // --- User route protection ---
   if (isProtectedUserRoute(pathname)) {
     const token = request.cookies.get("sst-user-token")?.value;
-    if (!token) {
+    if (!token || !USER_JWT_SECRET) {
       // Redirect to login with return URL
       const loginUrl = new URL("/auth/login", request.url);
       loginUrl.searchParams.set("next", pathname);
