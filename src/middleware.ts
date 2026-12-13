@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-const ADMIN_JWT_SECRET = new TextEncoder().encode(
-  process.env.ADMIN_JWT_SECRET || "sst-training-admin-secret-change-me"
-);
+// No fallback: when ADMIN_JWT_SECRET is unset or empty, admin access is refused.
+const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET
+  ? new TextEncoder().encode(process.env.ADMIN_JWT_SECRET)
+  : null;
 
 const USER_JWT_SECRET = new TextEncoder().encode(
   process.env.AUTH_JWT_SECRET || "sst-user-auth-secret-change-me"
@@ -31,7 +32,7 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith("/api/admin/auth")
   ) {
     const token = request.cookies.get("sst-admin-token")?.value;
-    if (!token) {
+    if (!token || !ADMIN_JWT_SECRET) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
     try {
