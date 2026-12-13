@@ -21,9 +21,15 @@
 // Rule reference: https://github.com/eslint-community/eslint-plugin-security
 
 import securityPlugin from 'eslint-plugin-security'
+import tsParser from '@typescript-eslint/parser'
 
 /** @type {import('eslint').Linter.Config[]} */
 const securityConfig = [
+  {
+    // Without a TypeScript parser every .ts/.tsx file fails to parse and no rule runs.
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: { parser: tsParser },
+  },
   {
     // Apply to all JS/TS source files. Adjust globs to match your project layout.
     files: ['src/**/*.{ts,tsx,js,jsx}', 'app/**/*.{ts,tsx,js,jsx}', 'pages/**/*.{ts,tsx,js,jsx}'],
